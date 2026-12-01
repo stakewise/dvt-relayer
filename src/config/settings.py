@@ -23,9 +23,10 @@ ipfs_fetch_endpoints: list[str] = config(
     cast=Csv(),
     default=','.join(
         [
-            'https://stakewise-v3.infura-ipfs.io',
+            'https://ipfs.stakewise.io',
+            'https://stakewise.myfilebase.com',
+            'https://stakewise-ipfs.quicknode-ipfs.com',
             'https://gateway.pinata.cloud',
-            'https://ipfs.io',
         ]
     ),
 )
