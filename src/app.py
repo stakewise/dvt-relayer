@@ -10,7 +10,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 
 from src.app_state import AppState
-from src.common.auth import load_jwt_secret
+from src.common.auth import load_jwt_secret, load_sidecar_jwt_secrets
 from src.common.consensus import get_chain_finalized_head
 from src.common.endpoints import router as common_router
 from src.common.setup_logging import setup_logging, setup_sentry
@@ -42,6 +42,11 @@ async def lifespan(app_instance: FastAPI) -> AsyncIterator:
     logger.info('validators manager address: %s', validators_manager.address)
 
     app_state.jwt_secret = load_jwt_secret()
+    app_state.sidecar_jwt_secrets = load_sidecar_jwt_secrets(app_state.jwt_secret)
+    logger.info(
+        'Loaded sidecar JWT secrets for share indexes: %s',
+        ', '.join(str(i) for i in app_state.sidecar_jwt_secrets),
+    )
 
     chain_head = await get_chain_finalized_head()
     app_state.public_keys_manager = await PublicKeysManager.build(chain_head)
