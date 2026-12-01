@@ -31,7 +31,7 @@ In production environment:
 
 ## Run from sources
 
-1. `poetry shell`
+1. `eval $(poetry env activate)`
 2. `export PYTHONPATH=.`
 3. `python src/app.py`
 
