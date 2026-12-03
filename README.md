@@ -38,7 +38,7 @@ In production environment:
 ## Run with Docker
 
 ```bash
-export DVT_RELAYER_VERSION=v1.2.0
+export DVT_RELAYER_VERSION=v1.3.0
 ```
 
 Pull the image:
