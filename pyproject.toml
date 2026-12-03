@@ -1,6 +1,6 @@
 [project]
 name = "dvt-relayer"
-version = "1.2.0"
+version = "1.3.0"
 description = "StakeWise operator relayer service for DVT validator setup"
 authors = [{ name = "StakeWise Labs", email = "info@stakewise.io" }]
 requires-python = ">=3.12,<4.0"
