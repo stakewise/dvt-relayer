@@ -29,7 +29,27 @@ def jwt_secret() -> bytes:
 
 
 @pytest.fixture()
-async def test_client(jwt_secret: bytes) -> AsyncIterator[AsyncClient]:
+def sidecar_jwt_secrets() -> dict[int, bytes]:
+    """Random JWT secrets of sidecars with share indexes 1, 2, 3, set in AppState."""
+    secrets = {share_index: os.urandom(32) for share_index in (1, 2, 3)}
+    AppState().sidecar_jwt_secrets = secrets
+    return secrets
+
+
+@pytest.fixture()
+async def sidecar_client(sidecar_jwt_secrets: dict[int, bytes]) -> AsyncIterator[AsyncClient]:
+    """Client authenticated with JWT token of the sidecar with share index 1."""
+    token = create_jwt_token(sidecar_jwt_secrets[1], share_index=1)
+    headers = {'Authorization': f'Bearer {token}'}
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url='http://test', headers=headers) as client:
+        yield client
+
+
+@pytest.fixture()
+async def test_client(
+    jwt_secret: bytes, sidecar_jwt_secrets: dict[int, bytes]
+) -> AsyncIterator[AsyncClient]:
     """Client authenticated with JWT token."""
     headers = {'Authorization': f'Bearer {create_jwt_token(jwt_secret)}'}
     transport = ASGITransport(app=app)
@@ -38,7 +58,9 @@ async def test_client(jwt_secret: bytes) -> AsyncIterator[AsyncClient]:
 
 
 @pytest.fixture()
-async def anonymous_client(jwt_secret: bytes) -> AsyncIterator[AsyncClient]:
+async def anonymous_client(
+    jwt_secret: bytes, sidecar_jwt_secrets: dict[int, bytes]
+) -> AsyncIterator[AsyncClient]:
     """Client without JWT token."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url='http://test') as client:

@@ -31,7 +31,7 @@ In production environment:
 
 ## Run from sources
 
-1. `poetry shell`
+1. `eval $(poetry env activate)`
 2. `export PYTHONPATH=.`
 3. `python src/app.py`
 
@@ -69,6 +69,7 @@ Set paths in `.env` to point inside the container, e.g.:
 VALIDATORS_MANAGER_KEY_FILE=/data/validators-manager-key.json
 VALIDATORS_MANAGER_PASSWORD_FILE=/data/validators-manager-password.txt
 JWT_SECRET_FILE=/data/jwt.hex
+SIDECAR_JWT_SECRETS_DIR=/data/sidecar-jwt
 PUBLIC_KEYS_FILE=/data/public_keys.txt
 ```
 
@@ -82,7 +83,17 @@ Endpoints `/register`, `/fund`, `/withdraw` and `/consolidate` return Validators
 
 The Operator sends `Authorization: Bearer <token>` header, where token is signed with HS256 and contains `iat` claim (issued-at time, seconds). Tokens with `iat` differing from the Relayer time by more than `JWT_IAT_TOLERANCE` seconds (default 60) are rejected.
 
-Endpoints used by DVT sidecars (`/validators`, `/signatures`) and `/info` are not protected.
+Endpoints used by DVT sidecars (`/validators`, `/signatures`) are protected with JWT auth too. Each sidecar has its own secret, bound to its share index:
+
+1. Generate a secret per sidecar: `mkdir sidecar-jwt && openssl rand -hex 32 > sidecar-jwt/sidecar-<share_index>.hex`
+2. Set `SIDECAR_JWT_SECRETS_DIR=sidecar-jwt` in the Relayer `.env`
+3. Pass each secret to its sidecar only
+
+Share index is `node_index + 1` for Obol and the operator ID for SSV, the same value the sidecar sends in `/signatures` requests. Secrets must differ from each other and from the Operator secret. The number of secrets must be at least `SIGNATURE_THRESHOLD`.
+
+The sidecar token contains `share_index` claim in addition to `iat`. The Relayer verifies the token with the secret of that share index and rejects `/signatures` requests for a different share index.
+
+`/info` is not protected.
 
 ## Test
 

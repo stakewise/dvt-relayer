@@ -9,6 +9,7 @@ from web3 import Web3
 from web3.types import Gwei
 
 from src.app_state import AppState
+from src.common.tests.utils import sidecar_auth_headers
 from src.config.networks import NETWORKS
 from src.relayer.tests.utils import patch_vault_contract, setup_app_state
 from src.relayer.typings import Validator, ValidatorType
@@ -331,7 +332,11 @@ class TestRegisterSignatureAggregation:
         shares_to_submit = [s for s in sidecar_shares_1val if s['share_index'] != skip_share_index]
         with patch('src.config.settings.signature_threshold', 3):
             for sidecar_data in shares_to_submit:
-                resp = await test_client.post('/signatures', json=sidecar_data)
+                resp = await test_client.post(
+                    '/signatures',
+                    json=sidecar_data,
+                    headers=sidecar_auth_headers(sidecar_data['share_index']),
+                )
                 assert resp.status_code == 200
 
         # Step 3: /register again — all signatures should be ready
@@ -385,7 +390,11 @@ class TestRegisterSignatureAggregation:
         shares_to_submit = [s for s in sidecar_shares_2val if s['share_index'] != skip_share_index]
         with patch('src.config.settings.signature_threshold', 3):
             for sidecar_data in shares_to_submit:
-                resp = await test_client.post('/signatures', json=sidecar_data)
+                resp = await test_client.post(
+                    '/signatures',
+                    json=sidecar_data,
+                    headers=sidecar_auth_headers(sidecar_data['share_index']),
+                )
                 assert resp.status_code == 200
 
         # Step 3: /register again — all signatures should be ready for both validators
@@ -440,7 +449,9 @@ class TestSubmitSignatureSharesValidation:
             ],
         }
 
-        resp = await test_client.post('/signatures', json=request)
+        resp = await test_client.post(
+            '/signatures', json=request, headers=sidecar_auth_headers(request['share_index'])
+        )
 
         # Validation happens in the SignatureShareRequest schema -> 422
         assert resp.status_code == 422
@@ -466,6 +477,8 @@ class TestSubmitSignatureSharesValidation:
             ],
         }
 
-        resp = await test_client.post('/signatures', json=request)
+        resp = await test_client.post(
+            '/signatures', json=request, headers=sidecar_auth_headers(request['share_index'])
+        )
 
         assert resp.status_code == 422

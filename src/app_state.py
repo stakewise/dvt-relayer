@@ -15,3 +15,4 @@ class AppState(metaclass=Singleton):
     validators: dict[HexStr, Validator]
     validators_manager_account: LocalAccount
     jwt_secret: bytes
+    sidecar_jwt_secrets: dict[int, bytes]

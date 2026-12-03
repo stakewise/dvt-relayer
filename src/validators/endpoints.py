@@ -1,10 +1,11 @@
 from typing import TYPE_CHECKING
 
 from eth_typing import BLSSignature
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from web3 import Web3
 
 from src.app_state import AppState
+from src.common.auth import verify_sidecar_jwt
 from src.config import settings
 from src.validators.exit_signature import (
     get_oracles_exit_signature_shares,
@@ -22,7 +23,7 @@ from src.validators.schema import (
 if TYPE_CHECKING:
     from src.relayer.typings import Validator
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(verify_sidecar_jwt)])
 
 
 @router.get('/validators')
@@ -38,7 +39,15 @@ async def get_validators() -> ValidatorsResponse:
 @router.post('/signatures')
 async def submit_signature_shares(
     request: SignatureShareRequest,
+    sidecar_share_index: int = Depends(verify_sidecar_jwt),
 ) -> SignatureShareResponse:
+    # Sidecar may submit shares only for its own share index
+    if request.share_index != sidecar_share_index:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f'token is not valid for share_index={request.share_index}',
+        )
+
     app_state = AppState()
 
     for share in request.shares:

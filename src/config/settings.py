@@ -23,9 +23,10 @@ ipfs_fetch_endpoints: list[str] = config(
     cast=Csv(),
     default=','.join(
         [
-            'https://stakewise-v3.infura-ipfs.io',
+            'https://ipfs.stakewise.io',
+            'https://stakewise.myfilebase.com',
+            'https://stakewise-ipfs.quicknode-ipfs.com',
             'https://gateway.pinata.cloud',
-            'https://ipfs.io',
         ]
     ),
 )
@@ -54,6 +55,8 @@ public_keys_file: str = config('PUBLIC_KEYS_FILE')
 
 # JWT auth for validators manager endpoints
 jwt_secret_file: str = config('JWT_SECRET_FILE')
+# JWT auth for DVT sidecar endpoints. Directory with `sidecar-<share_index>.hex` secret files.
+sidecar_jwt_secrets_dir: str = config('SIDECAR_JWT_SECRETS_DIR')
 # Max allowed difference between token `iat` claim and current time, in seconds
 jwt_iat_tolerance: int = config('JWT_IAT_TOLERANCE', cast=int, default=60)
 if jwt_iat_tolerance <= 0:
